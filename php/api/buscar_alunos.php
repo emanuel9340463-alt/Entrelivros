@@ -26,10 +26,12 @@ if ($termo === '') {
     exit;
 }
 
+$usuarioId = usuarioIdAtual();
 $sql = "SELECT id, nome, turma
         FROM alunos
-        WHERE nome LIKE CONCAT('%', ?, '%')
-           OR turma LIKE CONCAT('%', ?, '%')
+        WHERE usuario_id = ?
+          AND (nome LIKE CONCAT('%', ?, '%')
+           OR turma LIKE CONCAT('%', ?, '%'))
         ORDER BY nome
         LIMIT 25";
 
@@ -39,7 +41,7 @@ try {
         throw new mysqli_sql_exception($conn->error);
     }
 
-    if (!$stmt->bind_param('ss', $termo, $termo)) {
+    if (!$stmt->bind_param('iss', $usuarioId, $termo, $termo)) {
         throw new mysqli_sql_exception($stmt->error);
     }
     if (!$stmt->execute()) {

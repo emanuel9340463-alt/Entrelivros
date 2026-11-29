@@ -29,14 +29,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
+        $usuarioId = usuarioIdAtual();
         $stmtVerifica = $conn->prepare(
-            'SELECT id FROM alunos WHERE nome = ? AND data_nascimento = ?'
+            'SELECT id FROM alunos WHERE usuario_id = ? AND nome = ? AND data_nascimento = ?'
         );
         if (!$stmtVerifica) {
             throw new mysqli_sql_exception($conn->error);
         }
 
-        $stmtVerifica->bind_param('ss', $nome, $data_nascimento);
+        $stmtVerifica->bind_param('iss', $usuarioId, $nome, $data_nascimento);
         if (!$stmtVerifica->execute()) {
             throw new mysqli_sql_exception($stmtVerifica->error);
         }
@@ -47,13 +48,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo 'Este aluno já está cadastrado.';
         } else {
             $stmt = $conn->prepare(
-                'INSERT INTO alunos (nome, data_nascimento, turma) VALUES (?, ?, ?)'
+                'INSERT INTO alunos (nome, data_nascimento, turma, usuario_id) VALUES (?, ?, ?, ?)'
             );
             if (!$stmt) {
                 throw new mysqli_sql_exception($conn->error);
             }
 
-            $stmt->bind_param('sss', $nome, $data_nascimento, $turma);
+            $stmt->bind_param('sssi', $nome, $data_nascimento, $turma, $usuarioId);
             if (!$stmt->execute()) {
                 throw new mysqli_sql_exception($stmt->error);
             }

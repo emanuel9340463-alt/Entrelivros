@@ -2,6 +2,7 @@
 require_once __DIR__ . '/config/seguranca.php';
 exigirAutenticacao();
 require_once 'config/conexao.php';
+ $usuarioId = usuarioIdAtual();
 
 // Verificar se há alunos cadastrados sem carregar toda a lista na página
 $totalAlunos = 0;
@@ -10,8 +11,11 @@ $livrosDisponiveis = false;
 $erroCarregamento = '';
 
 try {
-    $sqlAlunos = "SELECT COUNT(*) AS total FROM alunos";
-    $resultadoAlunos = $conn->query($sqlAlunos);
+    $sqlAlunos = "SELECT COUNT(*) AS total FROM alunos WHERE usuario_id = ?";
+    $stmtAlunos = $conn->prepare($sqlAlunos);
+    $stmtAlunos->bind_param('i', $usuarioId);
+    $stmtAlunos->execute();
+    $resultadoAlunos = $stmtAlunos->get_result();
     $totalAlunos = (int) $resultadoAlunos->fetch_assoc()['total'];
     // Buscar empréstimos que ainda não foram devolvidos
     $sqlEmprestimos = "SELECT
@@ -31,21 +35,31 @@ try {
                        ON emprestimos.aluno_id = alunos.id
                    INNER JOIN livros
                        ON emprestimos.livro_id = livros.id
-                   WHERE emprestimos.data_devolucao_real IS NULL
+                   WHERE emprestimos.usuario_id = ?
+                     AND alunos.usuario_id = ?
+                     AND livros.usuario_id = ?
+                     AND emprestimos.data_devolucao_real IS NULL
                    ORDER BY emprestimos.data_devolucao ASC";
-
-$resultadoEmprestimos = $conn->query($sqlEmprestimos);
+$stmtEmprestimos = $conn->prepare($sqlEmprestimos);
+$stmtEmprestimos->bind_param('iii', $usuarioId, $usuarioId, $usuarioId);
+$stmtEmprestimos->execute();
+$resultadoEmprestimos = $stmtEmprestimos->get_result();
 
 // Verificar se há livros disponíveis sem carregar todo o catálogo na página
 $sqlLivros = "SELECT COUNT(*) AS total
               FROM livros
-              WHERE CAST(livros.quantidade AS SIGNED) > (
+              WHERE livros.usuario_id = ?
+                AND CAST(livros.quantidade AS SIGNED) > (
                   SELECT COUNT(*)
                   FROM emprestimos
                   WHERE emprestimos.livro_id = livros.id
+                    AND emprestimos.usuario_id = ?
                     AND emprestimos.data_devolucao_real IS NULL
               )";
-    $resultadoLivros = $conn->query($sqlLivros);
+    $stmtLivros = $conn->prepare($sqlLivros);
+    $stmtLivros->bind_param('ii', $usuarioId, $usuarioId);
+    $stmtLivros->execute();
+    $resultadoLivros = $stmtLivros->get_result();
     $livrosDisponiveis = (int) $resultadoLivros->fetch_assoc()['total'] > 0;
 } catch (Throwable $erro) {
     error_log('Falha ao carregar página de empréstimos: ' . $erro->getMessage());

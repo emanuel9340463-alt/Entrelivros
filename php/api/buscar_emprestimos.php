@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../../config/seguranca.php';
 exigirAutenticacao(true);
 require_once __DIR__ . '/../../config/conexao.php';
+$usuarioId = usuarioIdAtual();
 
 // Lista os alunos que possuem empréstimos ativos do livro informado.
 header('Content-Type: application/json; charset=utf-8');
@@ -30,11 +31,13 @@ $sql = "SELECT
         INNER JOIN alunos
             ON emprestimos.aluno_id = alunos.id
         WHERE emprestimos.livro_id = ?
+          AND emprestimos.usuario_id = ?
+          AND alunos.usuario_id = ?
           AND emprestimos.data_devolucao_real IS NULL";
 
 try {
     $stmt = $conn->prepare($sql);
-    $stmt->bind_param('i', $livroId);
+    $stmt->bind_param('iii', $livroId, $usuarioId, $usuarioId);
     $stmt->execute();
     $alunos = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmt->close();

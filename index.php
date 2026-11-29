@@ -2,17 +2,34 @@
 require_once __DIR__ . '/config/seguranca.php';
 exigirAutenticacao();
 require_once 'config/conexao.php';
+ $usuarioId = usuarioIdAtual();
 
 // Centraliza consultas do painel e transforma falhas SQL em uma exceção clara.
-function executarConsultaDashboard($conn, $sql)
+function executarConsultaDashboard($conn, $sql, $usuarioId)
 {
-    $resultado = $conn->query($sql);
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        throw new RuntimeException('Não foi possível preparar o painel.');
+    }
 
-    if ($resultado === false) {
-        error_log('Falha ao carregar o painel da biblioteca: ' . $conn->error);
+    $qtdParametros = substr_count($sql, '?');
+    if ($qtdParametros > 0) {
+        if ($qtdParametros === 1) {
+            $stmt->bind_param('i', $usuarioId);
+        } elseif ($qtdParametros === 2) {
+            $stmt->bind_param('ii', $usuarioId, $usuarioId);
+        } elseif ($qtdParametros === 3) {
+            $stmt->bind_param('iii', $usuarioId, $usuarioId, $usuarioId);
+        } else {
+            throw new RuntimeException('Consulta do painel possui parâmetros não suportados.');
+        }
+    }
+    if (!$stmt->execute()) {
         throw new RuntimeException('Não foi possível carregar o painel.');
     }
 
+    $resultado = $stmt->get_result();
+    $stmt->close();
     return $resultado;
 }
 
@@ -34,15 +51,19 @@ $resumoLivros = executarConsultaDashboard(
      LEFT JOIN (
         SELECT livro_id, COUNT(*) AS ativos
         FROM emprestimos
-        WHERE data_devolucao_real IS NULL
+        WHERE usuario_id = ?
+          AND data_devolucao_real IS NULL
         GROUP BY livro_id
-     ) a ON a.livro_id = l.id"
+     ) a ON a.livro_id = l.id
+     WHERE l.usuario_id = ?",
+    $usuarioId
 )->fetch_assoc();
 
 // Contagens gerais exibidas nos cartões do painel.
 $totalAlunos = executarConsultaDashboard(
     $conn,
-    'SELECT COUNT(*) AS total FROM alunos'
+    'SELECT COUNT(*) AS total FROM alunos WHERE usuario_id = ?',
+    $usuarioId
 )->fetch_assoc()['total'];
 
 $resumoEmprestimos = executarConsultaDashboard(
@@ -51,15 +72,19 @@ $resumoEmprestimos = executarConsultaDashboard(
         COUNT(*) AS ativos,
         COALESCE(SUM(data_devolucao < CURDATE()), 0) AS atrasados
      FROM emprestimos
-     WHERE data_devolucao_real IS NULL"
+        WHERE usuario_id = ?
+          AND data_devolucao_real IS NULL",
+    $usuarioId
 )->fetch_assoc();
 
 $livrosRecentes = executarConsultaDashboard(
     $conn,
     'SELECT id, titulo, autor, genero, quantidade
      FROM livros
+    WHERE usuario_id = ?
      ORDER BY id DESC
-     LIMIT 5'
+    LIMIT 5',
+    $usuarioId
 )->fetch_all(MYSQLI_ASSOC);
 
 $emprestimosRecentes = executarConsultaDashboard(
@@ -73,9 +98,13 @@ $emprestimosRecentes = executarConsultaDashboard(
      FROM emprestimos
      INNER JOIN alunos ON alunos.id = emprestimos.aluno_id
      INNER JOIN livros ON livros.id = emprestimos.livro_id
-     WHERE emprestimos.data_devolucao_real IS NULL
+     WHERE emprestimos.usuario_id = ?
+       AND alunos.usuario_id = ?
+       AND livros.usuario_id = ?
+       AND emprestimos.data_devolucao_real IS NULL
      ORDER BY emprestimos.data_devolucao ASC
-     LIMIT 5"
+     LIMIT 5",
+    $usuarioId
 )->fetch_all(MYSQLI_ASSOC);
 } catch (Throwable $erro) {
     error_log('Falha ao montar o painel da biblioteca: ' . $erro->getMessage());

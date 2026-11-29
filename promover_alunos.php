@@ -2,6 +2,7 @@
 require_once __DIR__ . '/config/seguranca.php';
 exigirAutenticacao();
 require_once __DIR__ . '/config/conexao.php';
+$usuarioId = usuarioIdAtual();
 
 $turmas = [];
 $alunos = [];
@@ -11,7 +12,8 @@ $turmaOrigem = isset($_GET['turma_origem']) && is_string($_GET['turma_origem'])
 $erro = '';
 
 try {
-    $stmtTurmas = $conn->prepare('SELECT DISTINCT turma FROM alunos ORDER BY turma');
+    $stmtTurmas = $conn->prepare('SELECT DISTINCT turma FROM alunos WHERE usuario_id = ? ORDER BY turma');
+    $stmtTurmas->bind_param('i', $usuarioId);
     if (!$stmtTurmas || !$stmtTurmas->execute()) {
         throw new mysqli_sql_exception($conn->error);
     }
@@ -22,12 +24,12 @@ try {
 
     if ($turmaOrigem !== '') {
         $stmtAlunos = $conn->prepare(
-            'SELECT id, nome FROM alunos WHERE turma = ? ORDER BY nome'
+            'SELECT id, nome FROM alunos WHERE usuario_id = ? AND turma = ? ORDER BY nome'
         );
         if (!$stmtAlunos) {
             throw new mysqli_sql_exception($conn->error);
         }
-        if (!$stmtAlunos->bind_param('s', $turmaOrigem) || !$stmtAlunos->execute()) {
+        if (!$stmtAlunos->bind_param('is', $usuarioId, $turmaOrigem) || !$stmtAlunos->execute()) {
             throw new mysqli_sql_exception($stmtAlunos->error);
         }
 

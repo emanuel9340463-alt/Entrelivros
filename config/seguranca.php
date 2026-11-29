@@ -174,6 +174,12 @@ function exigirAutenticacao($json = false)
     exit;
 }
 
+function usuarioIdAtual()
+{
+    iniciarSessaoSegura();
+    return isset($_SESSION['usuario_id']) ? (int) $_SESSION['usuario_id'] : 0;
+}
+
 function dataIsoValida($data)
 {
     if (!is_string($data) || !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $data)) {

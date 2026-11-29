@@ -2,6 +2,7 @@
 require_once __DIR__ . '/config/seguranca.php';
 exigirAutenticacao();
 require_once __DIR__ . '/config/conexao.php';
+$usuarioId = usuarioIdAtual();
 
 $tipoTermoValido = !isset($_GET['q']) || is_string($_GET['q']);
 $termo = $tipoTermoValido ? (isset($_GET['q']) ? trim($_GET['q']) : '') : '';
@@ -13,18 +14,22 @@ try {
         $erro = 'O termo de pesquisa deve ter no máximo 100 caracteres.';
     } elseif ($termo === '') {
         $stmt = $conn->prepare(
-            'SELECT id, nome, data_nascimento, turma FROM alunos ORDER BY turma, nome'
+            'SELECT id, nome, data_nascimento, turma FROM alunos WHERE usuario_id = ? ORDER BY turma, nome'
         );
+        if ($stmt && !$stmt->bind_param('i', $usuarioId)) {
+            throw new mysqli_sql_exception($stmt->error);
+        }
     } else {
         $stmt = $conn->prepare(
             'SELECT id, nome, data_nascimento, turma
              FROM alunos
-             WHERE nome LIKE CONCAT("%", ?, "%")
-                OR turma LIKE CONCAT("%", ?, "%")
+             WHERE usuario_id = ?
+               AND (nome LIKE CONCAT("%", ?, "%")
+                OR turma LIKE CONCAT("%", ?, "%"))
              ORDER BY turma, nome'
         );
 
-        if ($stmt && !$stmt->bind_param('ss', $termo, $termo)) {
+        if ($stmt && !$stmt->bind_param('iss', $usuarioId, $termo, $termo)) {
             throw new mysqli_sql_exception($stmt->error);
         }
     }

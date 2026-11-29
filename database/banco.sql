@@ -7,18 +7,24 @@ CREATE TABLE IF NOT EXISTS alunos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     data_nascimento DATE NOT NULL,
-    turma VARCHAR(5) NOT NULL
+    turma VARCHAR(5) NOT NULL,
+    usuario_id INT NOT NULL,
+    INDEX idx_alunos_usuario (usuario_id)
 );
 
 CREATE TABLE IF NOT EXISTS livros (
     id INT AUTO_INCREMENT PRIMARY KEY,
     titulo VARCHAR(200) NOT NULL,
     autor VARCHAR(100) NOT NULL,
-    isbn VARCHAR(100) UNIQUE NOT NULL,
+    isbn VARCHAR(100) NOT NULL,
     genero VARCHAR(50) NOT NULL,
-    codigo_bibli VARCHAR(20) UNIQUE NOT NULL,
+    codigo_bibli VARCHAR(20) NOT NULL,
     status_livro VARCHAR(20) DEFAULT 'disponivel',
-    quantidade INT UNSIGNED NOT NULL DEFAULT 1
+    quantidade INT UNSIGNED NOT NULL DEFAULT 1,
+    usuario_id INT NOT NULL,
+    INDEX idx_livros_usuario (usuario_id),
+    UNIQUE KEY uq_livros_usuario_isbn (usuario_id, isbn),
+    UNIQUE KEY uq_livros_usuario_codigo (usuario_id, codigo_bibli)
 );
 
 -- Compatibilização: adiciona quantidade caso o banco seja de uma versão anterior.
@@ -95,6 +101,8 @@ CREATE TABLE IF NOT EXISTS emprestimos (
     livro_id INT NOT NULL,
     data_emprestimo DATE NOT NULL,
     data_devolucao DATE,
+    usuario_id INT NOT NULL,
+    INDEX idx_emprestimos_usuario (usuario_id),
     FOREIGN KEY (aluno_id) REFERENCES alunos(id),
     FOREIGN KEY (livro_id) REFERENCES livros(id)
 );
@@ -118,3 +126,143 @@ DEALLOCATE PREPARE stmt_migracao_devolucao_real;
 
 INSERT INTO biblioteca_luan.usuarios (email, senha)
 VALUES ('admin@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$eEcvaWphMDFvQmcvbmtQTw$hTlxyCCC9s1ckjl/1nI+6TJ9U8582bhpnKQIETBrcdk');
+
+-- Compatibilização: separa os dados existentes por usuário.
+-- Os registros antigos passam a pertencer ao primeiro usuário cadastrado.
+SET @usuario_existente = (SELECT MIN(id) FROM usuarios);
+
+SET @coluna_aluno_usuario_existe = (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND table_name = 'alunos' AND column_name = 'usuario_id'
+);
+SET @migracao_aluno_usuario = IF(
+    @coluna_aluno_usuario_existe = 0,
+    'ALTER TABLE alunos ADD COLUMN usuario_id INT NULL',
+    'SELECT 1'
+);
+PREPARE stmt_migracao_aluno_usuario FROM @migracao_aluno_usuario;
+EXECUTE stmt_migracao_aluno_usuario;
+DEALLOCATE PREPARE stmt_migracao_aluno_usuario;
+UPDATE alunos SET usuario_id = @usuario_existente WHERE usuario_id IS NULL;
+ALTER TABLE alunos MODIFY usuario_id INT NOT NULL;
+
+SET @coluna_livro_usuario_existe = (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND table_name = 'livros' AND column_name = 'usuario_id'
+);
+SET @migracao_livro_usuario = IF(
+    @coluna_livro_usuario_existe = 0,
+    'ALTER TABLE livros ADD COLUMN usuario_id INT NULL',
+    'SELECT 1'
+);
+PREPARE stmt_migracao_livro_usuario FROM @migracao_livro_usuario;
+EXECUTE stmt_migracao_livro_usuario;
+DEALLOCATE PREPARE stmt_migracao_livro_usuario;
+UPDATE livros SET usuario_id = @usuario_existente WHERE usuario_id IS NULL;
+ALTER TABLE livros MODIFY usuario_id INT NOT NULL;
+
+SET @coluna_emprestimo_usuario_existe = (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND table_name = 'emprestimos' AND column_name = 'usuario_id'
+);
+SET @migracao_emprestimo_usuario = IF(
+    @coluna_emprestimo_usuario_existe = 0,
+    'ALTER TABLE emprestimos ADD COLUMN usuario_id INT NULL',
+    'SELECT 1'
+);
+PREPARE stmt_migracao_emprestimo_usuario FROM @migracao_emprestimo_usuario;
+EXECUTE stmt_migracao_emprestimo_usuario;
+DEALLOCATE PREPARE stmt_migracao_emprestimo_usuario;
+UPDATE emprestimos SET usuario_id = @usuario_existente WHERE usuario_id IS NULL;
+ALTER TABLE emprestimos MODIFY usuario_id INT NOT NULL;
+
+SET @indice_alunos_usuario = (
+    SELECT COUNT(*) FROM information_schema.statistics
+    WHERE table_schema = DATABASE() AND table_name = 'alunos' AND index_name = 'idx_alunos_usuario'
+);
+SET @sql_alunos_usuario = IF(@indice_alunos_usuario = 0, 'ALTER TABLE alunos ADD INDEX idx_alunos_usuario (usuario_id)', 'SELECT 1');
+PREPARE stmt_alunos_usuario FROM @sql_alunos_usuario;
+EXECUTE stmt_alunos_usuario;
+DEALLOCATE PREPARE stmt_alunos_usuario;
+
+SET @indice_livros_usuario = (
+    SELECT COUNT(*) FROM information_schema.statistics
+    WHERE table_schema = DATABASE() AND table_name = 'livros' AND index_name = 'idx_livros_usuario'
+);
+SET @sql_livros_usuario = IF(@indice_livros_usuario = 0, 'ALTER TABLE livros ADD INDEX idx_livros_usuario (usuario_id)', 'SELECT 1');
+PREPARE stmt_livros_usuario FROM @sql_livros_usuario;
+EXECUTE stmt_livros_usuario;
+DEALLOCATE PREPARE stmt_livros_usuario;
+
+SET @indice_emprestimos_usuario = (
+    SELECT COUNT(*) FROM information_schema.statistics
+    WHERE table_schema = DATABASE() AND table_name = 'emprestimos' AND index_name = 'idx_emprestimos_usuario'
+);
+SET @sql_emprestimos_usuario = IF(@indice_emprestimos_usuario = 0, 'ALTER TABLE emprestimos ADD INDEX idx_emprestimos_usuario (usuario_id)', 'SELECT 1');
+PREPARE stmt_emprestimos_usuario FROM @sql_emprestimos_usuario;
+EXECUTE stmt_emprestimos_usuario;
+DEALLOCATE PREPARE stmt_emprestimos_usuario;
+
+SET @fk_alunos_usuario = (
+    SELECT COUNT(*) FROM information_schema.referential_constraints
+    WHERE constraint_schema = DATABASE() AND table_name = 'alunos' AND constraint_name = 'fk_alunos_usuario'
+);
+SET @sql_fk_alunos_usuario = IF(@fk_alunos_usuario = 0, 'ALTER TABLE alunos ADD CONSTRAINT fk_alunos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)', 'SELECT 1');
+PREPARE stmt_fk_alunos_usuario FROM @sql_fk_alunos_usuario;
+EXECUTE stmt_fk_alunos_usuario;
+DEALLOCATE PREPARE stmt_fk_alunos_usuario;
+
+SET @fk_livros_usuario = (
+    SELECT COUNT(*) FROM information_schema.referential_constraints
+    WHERE constraint_schema = DATABASE() AND table_name = 'livros' AND constraint_name = 'fk_livros_usuario'
+);
+SET @sql_fk_livros_usuario = IF(@fk_livros_usuario = 0, 'ALTER TABLE livros ADD CONSTRAINT fk_livros_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)', 'SELECT 1');
+PREPARE stmt_fk_livros_usuario FROM @sql_fk_livros_usuario;
+EXECUTE stmt_fk_livros_usuario;
+DEALLOCATE PREPARE stmt_fk_livros_usuario;
+
+SET @fk_emprestimos_usuario = (
+    SELECT COUNT(*) FROM information_schema.referential_constraints
+    WHERE constraint_schema = DATABASE() AND table_name = 'emprestimos' AND constraint_name = 'fk_emprestimos_usuario'
+);
+SET @sql_fk_emprestimos_usuario = IF(@fk_emprestimos_usuario = 0, 'ALTER TABLE emprestimos ADD CONSTRAINT fk_emprestimos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)', 'SELECT 1');
+PREPARE stmt_fk_emprestimos_usuario FROM @sql_fk_emprestimos_usuario;
+EXECUTE stmt_fk_emprestimos_usuario;
+DEALLOCATE PREPARE stmt_fk_emprestimos_usuario;
+
+-- Torna ISBN e código exclusivos dentro de cada biblioteca.
+SET @indice_isbn_existe = (
+    SELECT COUNT(*) FROM information_schema.statistics
+    WHERE table_schema = DATABASE() AND table_name = 'livros' AND index_name = 'isbn'
+);
+SET @remover_indice_isbn = IF(@indice_isbn_existe > 0, 'ALTER TABLE livros DROP INDEX isbn', 'SELECT 1');
+PREPARE stmt_remover_isbn FROM @remover_indice_isbn;
+EXECUTE stmt_remover_isbn;
+DEALLOCATE PREPARE stmt_remover_isbn;
+
+SET @indice_codigo_existe = (
+    SELECT COUNT(*) FROM information_schema.statistics
+    WHERE table_schema = DATABASE() AND table_name = 'livros' AND index_name = 'codigo_bibli'
+);
+SET @remover_indice_codigo = IF(@indice_codigo_existe > 0, 'ALTER TABLE livros DROP INDEX codigo_bibli', 'SELECT 1');
+PREPARE stmt_remover_codigo FROM @remover_indice_codigo;
+EXECUTE stmt_remover_codigo;
+DEALLOCATE PREPARE stmt_remover_codigo;
+
+SET @uq_livro_isbn = (
+    SELECT COUNT(*) FROM information_schema.statistics
+    WHERE table_schema = DATABASE() AND table_name = 'livros' AND index_name = 'uq_livros_usuario_isbn'
+);
+SET @sql_uq_livro_isbn = IF(@uq_livro_isbn = 0, 'ALTER TABLE livros ADD UNIQUE INDEX uq_livros_usuario_isbn (usuario_id, isbn)', 'SELECT 1');
+PREPARE stmt_uq_livro_isbn FROM @sql_uq_livro_isbn;
+EXECUTE stmt_uq_livro_isbn;
+DEALLOCATE PREPARE stmt_uq_livro_isbn;
+
+SET @uq_livro_codigo = (
+    SELECT COUNT(*) FROM information_schema.statistics
+    WHERE table_schema = DATABASE() AND table_name = 'livros' AND index_name = 'uq_livros_usuario_codigo'
+);
+SET @sql_uq_livro_codigo = IF(@uq_livro_codigo = 0, 'ALTER TABLE livros ADD UNIQUE INDEX uq_livros_usuario_codigo (usuario_id, codigo_bibli)', 'SELECT 1');
+PREPARE stmt_uq_livro_codigo FROM @sql_uq_livro_codigo;
+EXECUTE stmt_uq_livro_codigo;
+DEALLOCATE PREPARE stmt_uq_livro_codigo;

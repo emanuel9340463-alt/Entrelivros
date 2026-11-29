@@ -2,6 +2,7 @@
 require_once __DIR__ . '/config/seguranca.php';
 exigirAutenticacao();
 require_once 'config/conexao.php';
+$usuarioId = usuarioIdAtual();
 
 function formatarDataHistorico($data)
 {
@@ -44,45 +45,49 @@ $sqlEmprestimos = "SELECT
         END AS situacao
     FROM emprestimos
     INNER JOIN alunos ON alunos.id = emprestimos.aluno_id
-    INNER JOIN livros ON livros.id = emprestimos.livro_id";
+    INNER JOIN livros ON livros.id = emprestimos.livro_id
+    WHERE emprestimos.usuario_id = ?
+      AND alunos.usuario_id = ?
+      AND livros.usuario_id = ?";
 
 $emprestimos = [];
 if ($erroFiltro === '') {
     try {
     if ($dataInicio !== '' && $dataFim !== '') {
         $stmt = $conn->prepare($sqlEmprestimos . '
-            WHERE emprestimos.data_emprestimo BETWEEN ? AND ?
+            AND emprestimos.data_emprestimo BETWEEN ? AND ?
             ORDER BY emprestimos.data_emprestimo DESC, emprestimos.id DESC');
-        $stmt->bind_param('ss', $dataInicio, $dataFim);
+        $stmt->bind_param('iiiss', $usuarioId, $usuarioId, $usuarioId, $dataInicio, $dataFim);
         $stmt->execute();
         $resultado = $stmt->get_result();
         $emprestimos = $resultado->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
     } elseif ($dataInicio !== '') {
         $stmt = $conn->prepare($sqlEmprestimos . '
-            WHERE emprestimos.data_emprestimo >= ?
+            AND emprestimos.data_emprestimo >= ?
             ORDER BY emprestimos.data_emprestimo DESC, emprestimos.id DESC');
-        $stmt->bind_param('s', $dataInicio);
+        $stmt->bind_param('iiis', $usuarioId, $usuarioId, $usuarioId, $dataInicio);
         $stmt->execute();
         $resultado = $stmt->get_result();
         $emprestimos = $resultado->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
     } elseif ($dataFim !== '') {
         $stmt = $conn->prepare($sqlEmprestimos . '
-            WHERE emprestimos.data_emprestimo <= ?
+            AND emprestimos.data_emprestimo <= ?
             ORDER BY emprestimos.data_emprestimo DESC, emprestimos.id DESC');
-        $stmt->bind_param('s', $dataFim);
+        $stmt->bind_param('iiis', $usuarioId, $usuarioId, $usuarioId, $dataFim);
         $stmt->execute();
         $resultado = $stmt->get_result();
         $emprestimos = $resultado->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
     } else {
-        $resultado = $conn->query($sqlEmprestimos . '
+        $stmt = $conn->prepare($sqlEmprestimos . '
             ORDER BY emprestimos.data_emprestimo DESC, emprestimos.id DESC');
-        if ($resultado === false) {
-            throw new RuntimeException('Não foi possível carregar o histórico: ' . $conn->error);
-        }
+        $stmt->bind_param('iii', $usuarioId, $usuarioId, $usuarioId);
+        $stmt->execute();
+        $resultado = $stmt->get_result();
         $emprestimos = $resultado->fetch_all(MYSQLI_ASSOC);
+        $stmt->close();
     }
     } catch (Throwable $erro) {
         error_log('Falha ao carregar o histórico de empréstimos: ' . $erro->getMessage());

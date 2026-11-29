@@ -2,8 +2,9 @@
 require_once __DIR__ . '/config/seguranca.php';
 exigirAutenticacao();
 require_once 'config/conexao.php';
+$usuarioId = usuarioIdAtual();
 
-function buscarAlunosEmprestimo($conn, $livroId)
+function buscarAlunosEmprestimo($conn, $livroId, $usuarioId)
 {
     $sql = "SELECT
                 alunos.nome,
@@ -14,6 +15,8 @@ function buscarAlunosEmprestimo($conn, $livroId)
             INNER JOIN alunos
                 ON emprestimos.aluno_id = alunos.id
             WHERE emprestimos.livro_id = ?
+              AND emprestimos.usuario_id = ?
+              AND alunos.usuario_id = ?
               AND emprestimos.data_devolucao_real IS NULL";
 
     $stmt = $conn->prepare($sql);
@@ -22,7 +25,7 @@ function buscarAlunosEmprestimo($conn, $livroId)
         return [];
     }
 
-    $stmt->bind_param('i', $livroId);
+    $stmt->bind_param('iii', $livroId, $usuarioId, $usuarioId);
 
     if (!$stmt->execute()) {
         $stmt->close();
@@ -60,12 +63,17 @@ if (!textoTamanhoValido($termo, 0, 100)) {
         SELECT COUNT(*)
         FROM emprestimos
         WHERE emprestimos.livro_id = livros.id
+          AND emprestimos.usuario_id = livros.usuario_id
           AND emprestimos.data_devolucao_real IS NULL
     )
 ) AS disponiveis
         FROM livros
+        WHERE livros.usuario_id = ?
         ORDER BY livros.titulo";
     $stmt = $conn->prepare($sql);
+    if ($stmt) {
+        $stmt->bind_param('i', $usuarioId);
+    }
 } else {
     $sql = "SELECT
             livros.id,
@@ -81,19 +89,21 @@ if (!textoTamanhoValido($termo, 0, 100)) {
         SELECT COUNT(*)
         FROM emprestimos
         WHERE emprestimos.livro_id = livros.id
+          AND emprestimos.usuario_id = livros.usuario_id
           AND emprestimos.data_devolucao_real IS NULL
     )
 ) AS disponiveis
         FROM livros
-        WHERE livros.titulo LIKE CONCAT('%', ?, '%')
+        WHERE livros.usuario_id = ?
+          AND (livros.titulo LIKE CONCAT('%', ?, '%')
           OR livros.autor LIKE CONCAT('%', ?, '%')
           OR livros.isbn LIKE CONCAT('%', ?, '%')
-          OR livros.codigo_bibli LIKE CONCAT('%', ?, '%')
+          OR livros.codigo_bibli LIKE CONCAT('%', ?, '%'))
         ORDER BY livros.titulo";
     $stmt = $conn->prepare($sql);
 
     if ($stmt) {
-        $stmt->bind_param('ssss', $termo, $termo, $termo, $termo);
+        $stmt->bind_param('issss', $usuarioId, $termo, $termo, $termo, $termo);
     }
 }
 

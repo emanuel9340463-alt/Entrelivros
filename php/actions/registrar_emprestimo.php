@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../config/seguranca.php';
 exigirAutenticacao();
 require_once __DIR__ . '/../../config/conexao.php';
+$usuarioId = usuarioIdAtual();
 
 // Só permite acesso por envio de formulário POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -48,9 +49,9 @@ try {
     $transacaoIniciada = true;
 
     // Verificar se o aluno existe
-    $sqlAluno = "SELECT id FROM alunos WHERE id = ?";
+    $sqlAluno = "SELECT id FROM alunos WHERE id = ? AND usuario_id = ?";
     $stmtAluno = $conn->prepare($sqlAluno);
-    $stmtAluno->bind_param("i", $alunoId);
+    $stmtAluno->bind_param("ii", $alunoId, $usuarioId);
     $stmtAluno->execute();
 
     if ($stmtAluno->get_result()->num_rows === 0) {
@@ -60,9 +61,9 @@ try {
     $stmtAluno->close();
 
     // Buscar e bloquear o registro do livro
-    $sqlLivro = "SELECT quantidade FROM livros WHERE id = ? FOR UPDATE";
+    $sqlLivro = "SELECT quantidade FROM livros WHERE id = ? AND usuario_id = ? FOR UPDATE";
     $stmtLivro = $conn->prepare($sqlLivro);
-    $stmtLivro->bind_param("i", $livroId);
+    $stmtLivro->bind_param("ii", $livroId, $usuarioId);
     $stmtLivro->execute();
 
     $resultadoLivro = $stmtLivro->get_result();
@@ -79,10 +80,11 @@ try {
     $sqlAtivos = "SELECT COUNT(*) AS total
                   FROM emprestimos
                   WHERE livro_id = ?
+                  AND usuario_id = ?
                   AND data_devolucao_real IS NULL";
 
     $stmtAtivos = $conn->prepare($sqlAtivos);
-    $stmtAtivos->bind_param("i", $livroId);
+    $stmtAtivos->bind_param("ii", $livroId, $usuarioId);
     $stmtAtivos->execute();
 
     $totalAtivos = (int) $stmtAtivos->get_result()->fetch_assoc()['total'];
@@ -95,16 +97,17 @@ try {
 
     // Registrar o empréstimo
     $sqlInserir = "INSERT INTO emprestimos
-                   (aluno_id, livro_id, data_emprestimo, data_devolucao)
-                   VALUES (?, ?, ?, ?)";
+                   (aluno_id, livro_id, data_emprestimo, data_devolucao, usuario_id)
+                   VALUES (?, ?, ?, ?, ?)";
 
     $stmtInserir = $conn->prepare($sqlInserir);
     $stmtInserir->bind_param(
-        "iiss",
+        "iissi",
         $alunoId,
         $livroId,
         $dataEmprestimo,
-        $dataDevolucao
+        $dataDevolucao,
+        $usuarioId
     );
 
     $stmtInserir->execute();

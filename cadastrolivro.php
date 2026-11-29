@@ -707,8 +707,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } elseif ($erro === '') {
 
+        $usuarioId = usuarioIdAtual();
         $stmtVerifica = $conn->prepare(
-            'SELECT id FROM livros WHERE titulo = ? LIMIT 1'
+            'SELECT id FROM livros WHERE usuario_id = ? AND titulo = ? LIMIT 1'
         );
 
         if (!$stmtVerifica) {
@@ -716,7 +717,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         } else {
 
-            $stmtVerifica->bind_param('s', $titulo);
+            $stmtVerifica->bind_param('is', $usuarioId, $titulo);
 
             if (!$stmtVerifica->execute()) {
                 $erro = 'Não foi possível verificar o cadastro do livro.';
@@ -732,8 +733,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $stmt = $conn->prepare(
                         'INSERT INTO livros
-                        (titulo, autor, genero, isbn, codigo_bibli, quantidade)
-                        VALUES (?, ?, ?, ?, ?, ?)'
+                        (titulo, autor, genero, isbn, codigo_bibli, quantidade, usuario_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)'
                     );
 
                     if (!$stmt) {
@@ -742,13 +743,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     } else {
 
                         $stmt->bind_param(
-                            'sssssi',
+                            'sssssii',
                             $titulo,
                             $autor,
                             $categoria,
                             $isbn,
                             $codigo_bibli,
-                            $quantidadeValidada
+                            $quantidadeValidada,
+                            $usuarioId
                         );
 
                         if ($stmt->execute()) {

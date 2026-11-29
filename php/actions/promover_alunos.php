@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../config/seguranca.php';
 exigirAutenticacao();
 require_once __DIR__ . '/../../config/conexao.php';
+$usuarioId = usuarioIdAtual();
 
 function redirecionarPromocaoAluno($resultado, $quantidade = null)
 {
@@ -72,14 +73,15 @@ try {
         "UPDATE alunos
          SET turma = ?
          WHERE turma = ?
+           AND usuario_id = ?
            AND id IN ($placeholders)"
     );
     if (!$stmt) {
         throw new mysqli_sql_exception($conn->error);
     }
 
-    $tipos = 'ss' . str_repeat('i', count($idsAlunos));
-    $parametros = array_merge([$turmaDestino, $turmaOrigem], $idsAlunos);
+    $tipos = 'ssi' . str_repeat('i', count($idsAlunos));
+    $parametros = array_merge([$turmaDestino, $turmaOrigem, $usuarioId], $idsAlunos);
     $argumentos = [$tipos];
     foreach ($parametros as $indice => &$parametro) {
         $argumentos[] = &$parametro;

@@ -26,6 +26,7 @@ if ($termo === '') {
     exit;
 }
 
+$usuarioId = usuarioIdAtual();
 $sql = "SELECT
             livros.id,
             livros.titulo,
@@ -38,10 +39,12 @@ $sql = "SELECT
         FROM livros
         LEFT JOIN emprestimos
             ON emprestimos.livro_id = livros.id
+            AND emprestimos.usuario_id = livros.usuario_id
             AND emprestimos.data_devolucao_real IS NULL
-        WHERE livros.titulo LIKE CONCAT('%', ?, '%')
+        WHERE livros.usuario_id = ?
+          AND (livros.titulo LIKE CONCAT('%', ?, '%')
            OR livros.autor LIKE CONCAT('%', ?, '%')
-           OR livros.isbn LIKE CONCAT('%', ?, '%')
+           OR livros.isbn LIKE CONCAT('%', ?, '%'))
         GROUP BY
             livros.id,
             livros.titulo,
@@ -58,7 +61,7 @@ try {
         throw new mysqli_sql_exception($conn->error);
     }
 
-    if (!$stmt->bind_param('sss', $termo, $termo, $termo)) {
+    if (!$stmt->bind_param('isss', $usuarioId, $termo, $termo, $termo)) {
         throw new mysqli_sql_exception($stmt->error);
     }
     if (!$stmt->execute()) {
