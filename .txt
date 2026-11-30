@@ -34,3 +34,14 @@ git switch -c feature/leitor-codigo-barras
 
 Rodar programa no Ngork (remote)
 ngrok http 80
+
+Tarefa concluída: Resposta: Pode publicar o código para homologação ou piloto controlado, mas eu ainda não recomendaria abrir o sistema ao público sem concluir as verificações de produção. A lista anexada .txt ainda marca como pendentes o teste com muitos livros/alunos e alguns ajustes de busca/interface.
+
+Antes de colocar no ar:
+
+Configure no servidor DB_HOST, DB_PORT, DB_NAME, DB_USER e DB_PASSWORD com uma conta MySQL própria e permissões mínimas. O .env.example é apenas exemplo: a aplicação não carrega .env automaticamente.
+Ative HTTPS; o leitor de câmera depende de origem segura. Instale as dependências com npm ci no ambiente publicado.
+Faça backup e teste a importação/atualização do banco numa cópia antes da produção.
+Decida sobre cadastro aberto: ALLOW_PUBLIC_REGISTRATION fica habilitado por padrão; qualquer pessoa pode criar uma biblioteca própria. Para restringir novas contas, configure false depois de provisionar as contas necessárias.
+Faça um piloto real: cadastro e login, aluno/livro, empréstimo/devolução, promoção de turma, histórico, câmera no celular e teste com volume maior.
+A validação de e-mail confirma formato e extensão, não que a caixa postal exista. Portanto: piloto controlado, sim; publicação pública/produção sem essas etapas, ainda não recomendaria.

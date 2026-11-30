@@ -74,6 +74,16 @@ function validarTokenCsrf($token)
         && hash_equals($_SESSION['csrf_token'], $token);
 }
 
+function cadastroPublicoHabilitado()
+{
+    $configuracao = getenv('ALLOW_PUBLIC_REGISTRATION');
+    if ($configuracao === false) {
+        return true;
+    }
+
+    return in_array(strtolower(trim($configuracao)), ['1', 'true', 'yes', 'on'], true);
+}
+
 function algoritmoHashSenha()
 {
     if (
@@ -229,6 +239,32 @@ function textoTamanhoValido($texto, $minimo, $maximo)
 {
     return is_string($texto)
         && preg_match('/\A.{'.$minimo.','.$maximo.'}\z/us', $texto) === 1;
+}
+
+function emailCadastroValido($email)
+{
+    if (!is_string($email) || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        return false;
+    }
+
+    $separador = strrpos($email, '@');
+    if ($separador === false) {
+        return false;
+    }
+
+    $partesDominio = explode('.', substr($email, $separador + 1));
+    if (count($partesDominio) < 2) {
+        return false;
+    }
+
+    $extensao = strtolower((string) end($partesDominio));
+    return preg_match('/\A(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})\z/', $extensao) === 1;
+}
+
+function telefoneBrasileiroValido($telefone)
+{
+    return is_string($telefone)
+        && preg_match('/\A\(\d{2}\) \d \d{4}-\d{4}\z/', $telefone) === 1;
 }
 
 function isbnValido($isbn)

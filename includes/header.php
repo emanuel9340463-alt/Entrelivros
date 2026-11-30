@@ -42,11 +42,11 @@ $navigationItems = [
 <body class="app-body">
 <div class="app-layout">
     <aside class="app-sidebar" id="appSidebar" aria-label="Navegação principal">
-        <a class="sidebar-brand" href="index.php" aria-label="Biblioteca, visão geral">
+        <a class="sidebar-brand" href="index.php" aria-label="Entrelivos, visão geral">
             <span class="brand-mark" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h8"/></svg>
             </span>
-            <span class="sidebar-label brand-name">Biblioteca</span>
+            <span class="sidebar-label brand-name">Entrelivos</span>
         </a>
 
         <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-label="Recolher menu" aria-expanded="true" title="Recolher menu">

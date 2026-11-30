@@ -19,15 +19,54 @@
     return;
   }
 
-  const loginUrl = new URL("login.php", window.location.href);
-  qrLink.href = loginUrl.href;
-  qrLink.textContent = loginUrl.href;
-  localhostWarning.hidden = !["localhost", "127.0.0.1", "[::1]"].includes(
-    loginUrl.hostname,
-  );
+  let loginUrl = null;
+  const baseUrlConfigurada = dialog.dataset.appBaseUrl.trim();
+
+  try {
+    const baseUrl = baseUrlConfigurada
+      ? new URL(baseUrlConfigurada)
+      : new URL(".", window.location.href);
+
+    if (
+      !["http:", "https:"].includes(baseUrl.protocol) ||
+      !baseUrl.hostname ||
+      baseUrl.username ||
+      baseUrl.password ||
+      baseUrl.search ||
+      baseUrl.hash
+    ) {
+      throw new Error("APP_BASE_URL precisa ser um endereço HTTP(S) válido.");
+    }
+
+    if (!baseUrl.pathname.endsWith("/")) {
+      baseUrl.pathname += "/";
+    }
+
+    loginUrl = new URL("login.php", baseUrl);
+    qrLink.href = loginUrl.href;
+    qrLink.textContent = loginUrl.href;
+    localhostWarning.hidden = ![
+      "localhost",
+      "127.0.0.1",
+      "[::1]",
+    ].includes(loginUrl.hostname);
+  } catch (error) {
+    console.error("Endereço público inválido para o código QR.", error);
+    qrLink.removeAttribute("href");
+    qrLink.textContent = "Endereço de acesso indisponível.";
+    localhostWarning.hidden = true;
+    qrError.textContent =
+      "Não foi possível determinar o endereço público. Confira a configuração APP_BASE_URL.";
+    qrError.hidden = false;
+  }
 
   openButton.addEventListener("click", () => {
     qrContainer.replaceChildren();
+    if (!loginUrl) {
+      qrError.hidden = false;
+      dialog.showModal();
+      return;
+    }
     qrError.hidden = true;
 
     const Writer = window.ZXingBrowser?.BrowserQRCodeSvgWriter;

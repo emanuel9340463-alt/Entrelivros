@@ -913,6 +913,7 @@ require 'includes/header.php';
             <dialog
                 class="access-qr-dialog"
                 id="accessQrDialog"
+                data-app-base-url="<?= htmlspecialchars((string) (getenv('APP_BASE_URL') ?: ''), ENT_QUOTES, 'UTF-8') ?>"
                 aria-labelledby="accessQrTitle"
             >
                 <div class="access-qr-content">
@@ -994,7 +995,7 @@ require 'includes/header.php';
     </div>
 </div>
 <script src="node_modules/@zxing/browser/umd/zxing-browser.min.js"></script>
-<script src="js/qr-acesso.js"></script>
+<script src="js/qr-acesso.js?v=2"></script>
 <script src="js/leitor-isbn.js?v=3"></script>
 <script src="js/script.js?v=5"></script>
 <?php require 'includes/footer.php'; ?>

@@ -50,9 +50,8 @@ funciona somente no computador que está executando o navegador.
 4. Acesse `http://localhost/phpmyadmin`.
 5. Importe o arquivo `database/banco.sql`.
 6. Confirme que o banco `biblioteca_luan` foi criado.
-7. Abra `http://localhost/Trabalho-biblioteca-Luan/login.php`.
-   O cadastro público foi desativado; crie a conta manualmente por CLI/SQL,
-   como explicado abaixo.
+7. Abra `http://localhost/Trabalho-biblioteca-Luan/login.php` e use **Cadastre-se**
+   para criar sua conta.
 
 O banco já vem configurado no projeto com o usuário padrão do XAMPP:
 
@@ -71,19 +70,31 @@ DB_PORT=3306
 DB_NAME=biblioteca_luan
 DB_USER=
 DB_PASSWORD=
+ALLOW_PUBLIC_REGISTRATION=true
+APP_BASE_URL=https://biblioteca.exemplo.com/
 ```
 
 As variáveis têm como fallback apenas a configuração local do XAMPP. Não coloque
 senhas em `config/conexao.php`, no banco SQL ou no controle de versão.
+`APP_BASE_URL` é opcional: se estiver vazio, o QR usa automaticamente o endereço
+com o qual o usuário abriu o sistema. Configure-o com a URL pública base
+(incluindo a pasta da aplicação, se houver, e uma barra final) quando o acesso
+externo usar um domínio diferente do endereço visto pelo navegador.
 
 ## Cadastro e acesso
 
 Todas as páginas de gestão e APIs internas exigem uma sessão autenticada.
-O cadastro público está desativado. Toda conta deve ser criada por uma pessoa
-com acesso administrativo ao servidor ou ao banco.
+O cadastro público está habilitado por padrão e pode ser desligado definindo
+`ALLOW_PUBLIC_REGISTRATION=false` no ambiente do PHP/Apache. O valor precisa ser
+configurado no ambiente do servidor; o projeto não carrega arquivos `.env`.
 
-**Importante:** o sistema ainda não possui perfis separados. Toda conta criada
-recebe acesso administrativo completo. Crie somente contas autorizadas.
+Cada conta administra sua própria biblioteca e os dados ficam isolados por
+usuário. O sistema ainda não possui perfis dentro de uma biblioteca: cada
+conta cadastrada tem acesso administrativo à própria biblioteca.
+No cadastro, o telefone é formatado como `(DD) D DDDD-DDDD`, o e-mail precisa
+ter domínio e extensão sintaticamente válidos, e a senha deve ter pelo menos
+8 caracteres. A validação não confirma que a caixa postal existe; isso exigiria
+uma etapa adicional de confirmação por e-mail.
 
 Para criar uma conta administrativa manualmente, por exemplo durante uma recuperação, gere um hash localmente em um PowerShell (a senha é lida sem exibi-la):
 
@@ -100,7 +111,7 @@ Digite a senha no terminal e copie somente o hash gerado. No phpMyAdmin, execute
 
 ```sql
 INSERT INTO biblioteca_luan.usuarios (nome, telefone, email, senha)
-VALUES ('Nome da bibliotecária', '(31) 99999-9999', 'admin@exemplo.local', '$argon2id$v=19$m=65536,t=4,p=1$d0FDdGNIQUYxZEloRm1pbA$C+AYYwvTWI9yLViCZwLA44U2OOpU/P/1kpKfrCzX4Mc');
+VALUES ('Nome da bibliotecária', '(31) 9 9999-9999', 'admin@exemplo.local', '$argon2id$v=19$m=65536,t=4,p=1$d0FDdGNIQUYxZEloRm1pbA$C+AYYwvTWI9yLViCZwLA44U2OOpU/P/1kpKfrCzX4Mc');
 ```
 
 Não salve a senha em texto puro nem publique o hash. Para adicionar outros administradores, repita o procedimento com um e-mail distinto.

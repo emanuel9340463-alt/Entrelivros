@@ -68,6 +68,12 @@ $cadastro = isset($_GET['cadastro']) && is_string($_GET['cadastro']) ? $_GET['ca
             </div>
             <button class="btn btn-primary w-100" type="submit">Entrar</button>
         </form>
+        <?php if (cadastroPublicoHabilitado()): ?>
+            <p class="text-center mt-4 mb-0">
+                Ainda não tem uma conta?
+                <a href="cadastro.php">Cadastre-se</a>
+            </p>
+        <?php endif; ?>
     </section>
 </main>
 <script src="js/visibilidade-senha.js"></script>
