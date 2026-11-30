@@ -50,8 +50,9 @@ funciona somente no computador que está executando o navegador.
 4. Acesse `http://localhost/phpmyadmin`.
 5. Importe o arquivo `database/banco.sql`.
 6. Confirme que o banco `biblioteca_luan` foi criado.
-7. Abra `http://localhost/Trabalho-biblioteca-Luan/login.php` e selecione
-   **Cadastre-se** para criar a conta da bibliotecária.
+7. Abra `http://localhost/Trabalho-biblioteca-Luan/login.php`.
+   O cadastro público foi desativado; crie a conta manualmente por CLI/SQL,
+   como explicado abaixo.
 
 O banco já vem configurado no projeto com o usuário padrão do XAMPP:
 
@@ -62,13 +63,27 @@ $senha = "";
 $banco = "biblioteca_luan";
 ```
 
-Se o MySQL tiver outra senha ou usuário, altere os valores em `config/conexao.php`.
+Em produção, configure as credenciais por variáveis de ambiente:
+
+```text
+DB_HOST=
+DB_PORT=3306
+DB_NAME=biblioteca_luan
+DB_USER=
+DB_PASSWORD=
+```
+
+As variáveis têm como fallback apenas a configuração local do XAMPP. Não coloque
+senhas em `config/conexao.php`, no banco SQL ou no controle de versão.
 
 ## Cadastro e acesso
 
-Todas as páginas de gestão e APIs internas exigem uma sessão autenticada. Na tela de login, uma bibliotecária pode selecionar **Cadastre-se** e informar nome completo, telefone, e-mail e senha. A senha precisa ter pelo menos 12 caracteres e é armazenada somente como hash.
+Todas as páginas de gestão e APIs internas exigem uma sessão autenticada.
+O cadastro público está desativado. Toda conta deve ser criada por uma pessoa
+com acesso administrativo ao servidor ou ao banco.
 
-**Importante:** o sistema ainda não possui perfis ou aprovação de contas. Qualquer pessoa que consiga acessar a tela pública de cadastro recebe acesso administrativo completo. Em uma hospedagem pública, restrinja o cadastro a pessoas autorizadas antes de divulgar o endereço do sistema.
+**Importante:** o sistema ainda não possui perfis separados. Toda conta criada
+recebe acesso administrativo completo. Crie somente contas autorizadas.
 
 Para criar uma conta administrativa manualmente, por exemplo durante uma recuperação, gere um hash localmente em um PowerShell (a senha é lida sem exibi-la):
 
@@ -96,7 +111,7 @@ Para conferir localmente se uma senha corresponde ao hash atualmente salvo pela 
 $senhaSegura = Read-Host "Senha a conferir" -AsSecureString
 $credencial = New-Object System.Management.Automation.PSCredential("admin", $senhaSegura)
 $senha = $credencial.GetNetworkCredential().Password
-$senha | & C:\xampp\php\php.exe C:\xampp\htdocs\Trabalho-biblioteca-Luan\database\verificar_senha_admin.php admin@gmail.com
+$senha | & C:\xampp\php\php.exe C:\xampp\htdocs\Trabalho-biblioteca-Luan\database\verificar_senha_admin.php admin@exemplo.local
 Remove-Variable senha, senhaSegura, credencial
 ```
 
@@ -105,6 +120,11 @@ O verificador é somente CLI, consulta o banco configurado em `config/conexao.ph
 ### Atualização de instalações existentes
 
 Faça backup do banco e execute o `database/banco.sql` atualizado: ele adiciona os campos de nome e telefone sem apagar usuários existentes, além de criar a tabela de limitação de tentativas. O login aceita somente senhas com hash. Se a tabela `usuarios` ainda tiver senhas em texto puro, migre-as antes de liberar o acesso à aplicação:
+
+Ao executar a atualização em uma instalação existente, a conta padrão antiga
+(`admin@gmail.com`) é removida somente se houver outra conta substituta. Todos
+os registros dessa conta são transferidos para o usuário substituto antes da
+exclusão.
 
 ```powershell
 & C:\xampp\php\php.exe C:\xampp\htdocs\Trabalho-biblioteca-Luan\database\migrar_senhas_legadas.php
@@ -129,7 +149,6 @@ Não mantenha uma cópia da tabela ou do arquivo exportado em local público. Se
 │   └── api/                Consultas em formato JSON
 ├── index.php               Painel principal
 ├── login.php               Entrada da área administrativa
-├── cadastro.php            Cadastro de bibliotecárias
 ├── cadastroaluno.php       Cadastro de alunos
 ├── cadastrolivro.php       Cadastro de livros
 ├── emprestimos.php         Empréstimos e devoluções
@@ -170,5 +189,6 @@ O script `database/banco.sql` pode ser executado novamente: as tabelas já exist
 - Sessões usam cookies `HttpOnly`, `SameSite=Lax` e `Secure` quando o site está em HTTPS; as operações POST verificam tokens CSRF.
 - Configure o Apache/PHP para manter `display_errors=Off` em produção. Os detalhes técnicos são enviados ao log de erros do servidor.
 - A tabela `usuarios` não tem perfis: toda conta cadastrada recebe acesso administrativo. Cadastre somente pessoas autorizadas.
+- Sessões expiram após 30 minutos de inatividade.
 - Fora do XAMPP local, use HTTPS e um usuário MySQL próprio com senha e permissões mínimas, em vez de `root` sem senha.
 - Os arquivos dentro de `node_modules/` são dependências locais gerenciadas pelo npm e não fazem parte da lógica da aplicação.

@@ -124,8 +124,36 @@ PREPARE stmt_migracao_devolucao_real FROM @migracao_devolucao_real;
 EXECUTE stmt_migracao_devolucao_real;
 DEALLOCATE PREPARE stmt_migracao_devolucao_real;
 
-INSERT INTO biblioteca_luan.usuarios (email, senha)
-VALUES ('admin@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$eEcvaWphMDFvQmcvbmtQTw$hTlxyCCC9s1ckjl/1nI+6TJ9U8582bhpnKQIETBrcdk');
+-- Remove a conta padrão antiga somente quando já existir uma conta substituta.
+-- Os registros dessa conta são transferidos antes da exclusão para não ficar órfãos.
+SET @usuario_padrao_id = (
+    SELECT id
+    FROM usuarios
+    WHERE email = 'admin@gmail.com'
+      AND senha = '$argon2id$v=19$m=65536,t=4,p=1$eEcvaWphMDFvQmcvbmtQTw$hTlxyCCC9s1ckjl/1nI+6TJ9U8582bhpnKQIETBrcdk'
+    LIMIT 1
+);
+SET @usuario_substituto_id = (
+    SELECT MIN(id)
+    FROM usuarios
+    WHERE (@usuario_padrao_id IS NULL OR id <> @usuario_padrao_id)
+);
+UPDATE alunos SET usuario_id = @usuario_substituto_id
+WHERE @usuario_padrao_id IS NOT NULL
+  AND @usuario_substituto_id IS NOT NULL
+  AND usuario_id = @usuario_padrao_id;
+UPDATE livros SET usuario_id = @usuario_substituto_id
+WHERE @usuario_padrao_id IS NOT NULL
+  AND @usuario_substituto_id IS NOT NULL
+  AND usuario_id = @usuario_padrao_id;
+UPDATE emprestimos SET usuario_id = @usuario_substituto_id
+WHERE @usuario_padrao_id IS NOT NULL
+  AND @usuario_substituto_id IS NOT NULL
+  AND usuario_id = @usuario_padrao_id;
+DELETE FROM usuarios
+WHERE @usuario_padrao_id IS NOT NULL
+  AND @usuario_substituto_id IS NOT NULL
+  AND id = @usuario_padrao_id;
 
 -- Compatibilização: separa os dados existentes por usuário.
 -- Os registros antigos passam a pertencer ao primeiro usuário cadastrado.

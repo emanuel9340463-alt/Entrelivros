@@ -194,7 +194,7 @@ require 'includes/header.php';
             <h2 class="surface-title" id="filtroHistoricoTitulo">Filtrar por período</h2>
             <p class="surface-subtitle">O intervalo considera a data em que o empréstimo foi realizado.</p>
         </div>
-        <button class="btn btn-outline-primary history-print-button" type="button" onclick="window.print()">
+        <button class="btn btn-outline-primary history-print-button" type="button" data-print-button>
             Imprimir relatório
         </button>
     </div>

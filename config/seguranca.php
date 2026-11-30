@@ -9,12 +9,29 @@ ini_set('session.use_trans_sid', '0');
 
 function iniciarSessaoSegura()
 {
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('X-Frame-Options: DENY');
+    header('Permissions-Policy: camera=(self), geolocation=(), microphone=(), payment=()');
+    header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://covers.openlibrary.org https://books.google.com https://www.google.com; connect-src 'self' https://www.googleapis.com https://openlibrary.org https://covers.openlibrary.org; font-src 'self' https://cdn.jsdelivr.net");
+
     if (session_status() === PHP_SESSION_ACTIVE) {
+        if (
+            isset($_SESSION['ultima_atividade']) &&
+            time() - (int) $_SESSION['ultima_atividade'] > 1800
+        ) {
+            $_SESSION = [];
+        }
+        $_SESSION['ultima_atividade'] = time();
         return;
     }
 
     $https = isset($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off';
     $https = $https || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443);
+
+    if ($https) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
 
     session_name('biblioteca_session');
     session_set_cookie_params([
@@ -26,6 +43,14 @@ function iniciarSessaoSegura()
     ]);
 
     session_start();
+
+    if (
+        isset($_SESSION['ultima_atividade']) &&
+        time() - (int) $_SESSION['ultima_atividade'] > 1800
+    ) {
+        $_SESSION = [];
+    }
+    $_SESSION['ultima_atividade'] = time();
 }
 
 function tokenCsrf()

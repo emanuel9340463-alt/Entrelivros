@@ -1,4 +1,8 @@
 (() => {
+  document.querySelectorAll("[data-print-button]").forEach((button) => {
+    button.addEventListener("click", () => window.print());
+  });
+
   // Localiza os controles usados para recolher e abrir o menu lateral.
   const sidebar = document.getElementById("appSidebar");
   const collapseButton = document.querySelector("[data-sidebar-toggle]");
