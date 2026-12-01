@@ -31,6 +31,8 @@ Adicionar:
 
 git switch -c feature/leitor-codigo-barras
 
+better comments
+Database Client
 
 Rodar programa no Ngork (remote)
 ngrok http 80
