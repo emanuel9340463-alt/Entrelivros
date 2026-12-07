@@ -1,43 +1,4 @@
-Historico e relatório - feito
-Emprestimo - feito
-
-Resolver: 
-*Alunos passarem de ano - Resolvido
-*Algumas vezes quando o programa encontra o livro o mesmo é salvo como e a capa não fosse encontrada - Resolvido
-*Estilizar o off-canvas - Resolvido
-* Hover de informações em pesquisa desalinhado entre livros e capas não aparecem no offcanvas - Resolvido
-* As vezes os títulos dos livros aparecem em outra linguas (em cadastro) - Resolvido
-*Exibir a mesma mensagem de "capa não encontrada" no offcanvas - Resolvido
-**Emprestimo quebrou - Resolvido
-*Fazer com que os livros vao aparecendo quando se digita em pesquisa.php ** - Resolvido
-*Alinhar inputs de cadastrolivro.php e index.php
-*Corrigir identação do código
-*Filtro para pesquisa de alunos *** 
-*Corrigir tradução de livros ** - Resolvido
-*Tirar foto do celular
-*Alinhar o botão de sair da camera em cadastrolivro.php
-*Fazer alunos aparecem sem precisar clicar no botão em promover_alunos.php -feito
-*Testar sistema com muitos livros e alunos 
-*Fazer o cadastro da bibliotecaria para usar o sistema
-*Botão QR em cadastrolivro.php **
-*Fazer com que o login aponte apenas pra sua biblioteca
-
-Adicionar:
-1º -Opção de promover os alunos de série - Feito
-2º -Comentários explicando o código - Feito
-3º -Opção de cadastrar os livros escaneando o código com leitor de barras - Feito
-4º -Painel de Admin para programador
-
-
-git switch -c feature/leitor-codigo-barras
-
-better comments
-Database Client
-
-Rodar programa no Ngork (remote)
-ngrok http 80
-
-Tarefa concluída: Resposta: Pode publicar o código para homologação ou piloto controlado, mas eu ainda não recomendaria abrir o sistema ao público sem concluir as verificações de produção. A lista anexada .txt ainda marca como pendentes o teste com muitos livros/alunos e alguns ajustes de busca/interface.
+Nome do sistema: Entrelivros
 
 Antes de colocar no ar:
 
