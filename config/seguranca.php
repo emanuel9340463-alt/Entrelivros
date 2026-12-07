@@ -9,11 +9,13 @@ ini_set('session.use_trans_sid', '0');
 
 function iniciarSessaoSegura()
 {
-    header('X-Content-Type-Options: nosniff');
-    header('Referrer-Policy: strict-origin-when-cross-origin');
-    header('X-Frame-Options: DENY');
-    header('Permissions-Policy: camera=(self), geolocation=(), microphone=(), payment=()');
-    header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://covers.openlibrary.org https://books.google.com https://www.google.com; connect-src 'self' https://www.googleapis.com https://openlibrary.org https://covers.openlibrary.org; font-src 'self' https://cdn.jsdelivr.net");
+    if (!headers_sent()) {
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+        header('X-Frame-Options: DENY');
+        header('Permissions-Policy: camera=(self), geolocation=(), microphone=(), payment=()');
+        header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://covers.openlibrary.org https://books.google.com https://www.google.com; connect-src 'self' https://www.googleapis.com https://openlibrary.org https://covers.openlibrary.org; font-src 'self' https://cdn.jsdelivr.net");
+    }
 
     if (session_status() === PHP_SESSION_ACTIVE) {
         if (
